@@ -334,6 +334,26 @@ nav>*{pointer-events:auto}
  <div class="card r" style="--d:4;margin-top:14px"><h3>Limits of our work</h3><p class="sm">Toyota does not say exactly how many dollars it changes, so we worked it out · our model is simple and does not count changes in car sales · we focused on the dollar, not the euro · data as of 6 Dec 2026.</p></div>
 </div></section>
 
+<!-- 15 game -->
+<section class="s" id="game"><div class="in">
+ <p class="eb r">Class game · 4 minutes <span class="who">Aqib</span></p>
+ <h2 class="r rl" style="margin-bottom:16px">Yen Shock Cards: you are Toyota. You have $50 billion to change into yen</h2>
+ <div class="game">
+  <div class="r" style="--d:1">
+   <p class="sm mut" style="margin-bottom:8px">Step 1 · Each table picks a plan (click the class favourite)</p>
+   <div class="picks" id="picks"></div>
+   <div class="wheel"><button class="gbtn" id="draw">Draw a shock card</button><button class="gbtn alt" id="reset">Reset</button></div>
+   <div class="card"><p class="sm mut">Shock card</p><div class="rate" id="rate">¥ —</div><p class="card-name" id="cardName">Press “Draw” to see the new yen rate</p></div>
+  </div>
+  <div class="card r" style="--d:2">
+   <p class="sm mut" style="margin-bottom:6px">Step 2 · Profit or loss vs plan (¥ billion) · round <b id="round">0</b> of 3</p>
+   <table class="res"><thead><tr><th>Plan</th><th class="n">This round</th><th class="n">Total</th></tr></thead><tbody id="score"></tbody></table>
+   <p class="sm" id="debrief" style="margin-top:12px">Lesson: “Do nothing” only wins if you guess right. The mixed plan (D) never wins big, but never loses big.</p>
+  </div>
+ </div>
+ <p class="src">Plan = Toyota’s budget of ¥157 per dollar. Answer key: workbook sheet 10.</p>
+</div></section>
+
 <!-- 16 thanks + refs -->
 <section class="s" id="thanks"><div class="in split" style="align-items:center">
  <div class="card redc r rs" style="--d:1;padding:clamp(22px,4vw,40px);min-height:40vh;display:flex;flex-direction:column;justify-content:center">
@@ -356,7 +376,7 @@ nav>*{pointer-events:auto}
 
 </main>
 
-<nav aria-label="Page controls"><div class="dots" id="dots"></div><span class="cnt" id="cnt">1 / 15</span>
+<nav aria-label="Page controls"><div class="dots" id="dots"></div><span class="cnt" id="cnt">1 / 16</span>
 <button class="btn" id="prev" aria-label="Previous page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
 <button class="btn" id="next">Next <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></nav>
 
@@ -404,6 +424,24 @@ lineChart('#chHedge',['¥140','¥150','¥157','¥165','¥170'],[
  {n:'Do nothing',v:[7000,7500,7850,8250,8500],c:'var(--red)',dots:1,off:-2},
  {n:'Mixed plan',v:[7569,7694,7807,8007,8132],c:'var(--blue)',dots:1,off:6},
  {n:'Lock it all',v:[7838,7838,7838,7838,7838],c:'var(--grey)',off:-4}],6900,8700,450,'Yen Toyota gets for $50bn, ¥ billion · bottom = yen per dollar',f0);
+/* game */
+const strat=[{k:'A',n:'Do nothing',d:'Change at whatever rate comes'},{k:'B',n:'Lock it all',d:'Fix the rate at ¥156.8'},{k:'C',n:'Lock 60%',d:'40% at whatever rate comes'},{k:'D',n:'Mixed plan',d:'Lock half + insurance + free part'}];
+const cards=[{r:140,n:'Japan and the USA act together: yen gets much stronger'},{r:150,n:'US cuts interest rates: yen gets stronger'},{r:157,n:'Nothing changes'},{r:165,n:'Oil price jumps: yen gets weaker'},{r:170,n:'Government help fails: yen gets very weak'}];
+const E=50,F=160.83*1.0125/1.03875,K=155,P=3,BUD=157;
+const val=(k,S)=>k==='A'?E*S:k==='B'?E*F:k==='C'?E*(.6*F+.4*S):E*(.5*F+.25*(Math.max(S,K)-P)+.25*S);
+let tot={A:0,B:0,C:0,D:0},round=0,sel=null,spinning=false;
+const picks=$('#picks');
+picks.innerHTML=strat.map(s=>`<button class="pick" data-k="${s.k}"><b>${s.k}. ${s.n}</b><br><span class="sm mut">${s.d}</span></button>`).join('');
+picks.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{sel=b.dataset.k;picks.querySelectorAll('.pick').forEach(x=>x.classList.toggle('sel',x===b))});
+const fmtS=v=>`<span class="${v>0.5?'pos':v<-0.5?'neg':''}">${v>0.5?'+':''}${Math.round(v).toLocaleString('en-US')}</span>`;
+function paint(last){$('#score').innerHTML=strat.map(s=>`<tr${sel===s.k?' class="win"':''}><td>${s.k}. ${s.n}</td><td class="n">${last?fmtS(last[s.k]):'—'}</td><td class="n"><b>${round?fmtS(tot[s.k]):'—'}</b></td></tr>`).join('');$('#round').textContent=round}
+paint();
+$('#draw').onclick=()=>{if(spinning)return;if(round>=3){$('#cardName').textContent='Three rounds done. Press Reset to play again';return}
+ spinning=true;const pick=cards[Math.floor(Math.random()*cards.length)];let t=0;
+ const spin=setInterval(()=>{$('#rate').textContent='¥'+cards[t++%5].r;if(t>14){clearInterval(spin);
+  $('#rate').textContent='¥'+pick.r;$('#cardName').textContent=pick.n;
+  const last={};strat.forEach(s=>{last[s.k]=val(s.k,pick.r)-E*BUD;tot[s.k]+=last[s.k]});round++;paint(last);spinning=false}},70)};
+$('#reset').onclick=()=>{tot={A:0,B:0,C:0,D:0};round=0;$('#rate').textContent='¥ —';$('#cardName').textContent='Press “Draw” to see the new yen rate';paint()};
 /* cover ticker */
 const tickPts=[[106.8,'2020 average'],[109.8,'2021 average'],[131.5,'2022 average'],[140.5,'2023 average'],[151.5,'2024 average'],[149.6,'2025 average'],[160.8,'Spot, 1 Dec 2026']];
 let tickT=null;const runTick=()=>{clearInterval(tickT);let i=0;$('#tick').textContent='106.8';$('#tickLbl').textContent='2020 average';tickT=setInterval(()=>{i++;if(i>=tickPts.length){clearInterval(tickT);return}$('#tick').textContent=tickPts[i][0].toFixed(1);$('#tickLbl').textContent=tickPts[i][1]},380)};
